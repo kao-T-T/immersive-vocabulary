@@ -48,9 +48,8 @@
 .iv-dialog {background:var(--iv-paper);border-color:var(--iv-rule)}
 .iv-card .iv-btn[aria-pressed="true"] {color:var(--iv-highlight);background:var(--iv-wash);border-color:var(--iv-highlight)}
 .iv-favorite-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:1em;padding:.65em 0;border-bottom:1px solid var(--iv-rule)}
-.iv-favorite-row strong,.iv-favorite-row span {display:block}
+.iv-favorite-row strong,.iv-favorite-row span {display:block;overflow-wrap:anywhere}
 .iv-favorite-row span {color:var(--iv-muted);white-space:pre-line}
-.iv-dialog .iv-btn[hidden] {display:none}
 .iv-card section { margin:.65em 0; white-space:pre-line }
 .iv-card small,.iv-body small { opacity:.8 }
 .iv-sense { border-inline-start:3px solid var(--iv-accent); padding-inline-start:.6em }

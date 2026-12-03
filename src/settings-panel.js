@@ -1,4 +1,5 @@
-import {el,icon,tr} from './widgets.js';
+import {el,icon,notice,tr} from './widgets.js';
+import {showFavorites} from './favorites.js';
 
 function action(label,cls,handler) {
     const b=el('button',null,cls);b.type='button';b.setAttribute('aria-label',tr(label));b.title=tr(label);
@@ -31,7 +32,8 @@ export function createSettingsPanel(mount,app) {
     nav.setAttribute('role','tablist');nav.setAttribute('aria-orientation','vertical');
     const pages={},tabs=[];
     for(const [id,short,name,glyph] of [
-        ['reading','阅读','阅读设置','book-open-reader'],['model','模型','辅助模型','sliders'],
+        ['reading','阅读','阅读设置','book-open-reader'],['favorites','收藏','我的收藏','bookmark'],
+        ['model','模型','辅助模型','sliders'],
         ['lexicon','词库','词库管理','layer-group'],['rules','规则','规则与外观','palette'],
     ]) {
         const tab=action(name,'iv-nav-item',()=>select(tab));
@@ -41,6 +43,13 @@ export function createSettingsPanel(mount,app) {
         page.setAttribute('aria-labelledby',tab.id);page.tabIndex=0;page.append(el('h2',tr(name)));
         pages[id]=page;main.append(page);
     }
+    const favoriteBody=el('div',null,'iv-settings-card');
+    pages.favorites.append(favoriteBody);
+    function refreshFavorites() {
+        if (!pages.favorites.hidden) {
+            showFavorites(app.db,favoriteBody).catch(err=>notice(err.message));
+        }
+    }
     function select(active) {
         for(const tab of tabs) {
             const selected=tab===active;
@@ -48,6 +57,7 @@ export function createSettingsPanel(mount,app) {
             document.getElementById(tab.getAttribute('aria-controls')).hidden=!selected;
         }
         main.scrollTop=0;
+        refreshFavorites();
     }
     nav.addEventListener('keydown',ev=>{
         const at=tabs.indexOf(ev.target);if(at<0)return;
@@ -59,6 +69,7 @@ export function createSettingsPanel(mount,app) {
     function open(trigger) {
         if(!available || shell.open)return;
         opener=trigger;shell.showModal();
+        refreshFavorites();
         for(const b of [entry,edge])b.setAttribute('aria-expanded','true');
         nav.querySelector('[aria-selected=true]').focus({preventScroll:true});
     }

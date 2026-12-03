@@ -1,7 +1,6 @@
 import {el,button,dialog,input,line,select,picker,download,notice} from './widgets.js';
 import {entries,saveEntries} from './dictionary.js';
 import {fields,normalize} from './import.js';
-import {showFavorites} from './favorites.js';
 
 function importer(app,file) {
     const {d,body}=dialog('词库导入预览');
@@ -39,7 +38,6 @@ function importer(app,file) {
 
 export function libraryUI(app,body) {
     const actions=el('div',null,'iv-actions');body.append(actions);
-    actions.append(button('我的收藏',()=>showFavorites(app.db)));
     actions.append(button('导入词库',()=>picker('.json,.csv,.txt',file=>importer(app,file))),button('浏览与编辑',()=>{
         const {body:view}=dialog('词库管理');
         const q=line(view,'搜索英文或中文',input('search','')),category=line(view,'考试分类',select({'':'全部',...app.examOptions()},''));

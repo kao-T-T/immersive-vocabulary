@@ -151,9 +151,11 @@ with tempfile.TemporaryDirectory(prefix="iv-browser-") as userdir, sync_playwrig
     drawer.evaluate("""d=>{d.style.removeProperty('--SmartThemeBlurTintColor');d.style.removeProperty('--SmartThemeBodyColor')}""")
     for width,height in [(375,667),(320,568)]:
         page.set_viewport_size({"width":width,"height":height})
-        for tab in ["辅助模型","词库管理","规则与外观","阅读设置"]:
+        for tab in ["我的收藏","辅助模型","词库管理","规则与外观","阅读设置"]:
             drawer.get_by_role("tab",name=tab).click()
             assert drawer.get_by_role("tabpanel",name=tab).is_visible()
+            if tab=="我的收藏":
+                drawer.get_by_role("tabpanel",name=tab).get_by_text("hesitate",exact=True).wait_for()
             assert drawer.locator(".iv-panel-main").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
         bounds=drawer.bounding_box()
         assert bounds["x"]>=0 and bounds["y"]>=0 and bounds["x"]+bounds["width"]<=width+1 and bounds["y"]+bounds["height"]<=height+1
@@ -161,8 +163,21 @@ with tempfile.TemporaryDirectory(prefix="iv-browser-") as userdir, sync_playwrig
             drawer.screenshot(path=str(args.screenshots/"mobile.png"),animations="disabled")
     page.set_viewport_size({"width":1100,"height":850})
     drawer.get_by_role("tab",name="阅读设置").press("ArrowDown")
-    assert drawer.get_by_role("tabpanel",name="辅助模型").is_visible()
-    drawer.get_by_role("tab",name="辅助模型").press("Home")
+    favorites=drawer.get_by_role("tabpanel",name="我的收藏")
+    assert favorites.is_visible() and not page.locator("dialog.iv-dialog[open]").count()
+    drawer.get_by_role("button",name="关闭侧边栏").click()
+    mark.locator("button").evaluate("b=>b.click()")
+    card.get_by_role("button",name="收藏生词",pressed=True).click()
+    card.get_by_role("button",name="关闭",exact=True).click()
+    edge.click()
+    favorites.get_by_text("还没有收藏。",exact=False).wait_for()
+    drawer.get_by_role("button",name="关闭侧边栏").click()
+    mark.locator("button").evaluate("b=>b.click()")
+    card.get_by_role("button",name="收藏生词",pressed=False).click()
+    card.get_by_role("button",name="关闭",exact=True).click()
+    edge.click()
+    favorites.get_by_role("button",name="取消收藏 hesitate").wait_for()
+    drawer.get_by_role("tab",name="我的收藏").press("Home")
     drawer.get_by_role("radio",name="英文替换").check()
     page.keyboard.press("Escape")
     assert not drawer.is_visible() and edge.evaluate("e=>e===document.activeElement")
@@ -216,15 +231,13 @@ with tempfile.TemporaryDirectory(prefix="iv-browser-") as userdir, sync_playwrig
     assert page.evaluate("ivctx().chat.at(-1).mes")==raw
     assert len(calls)==before
     edge.click()
-    drawer.get_by_role("tab",name="词库管理").click()
-    drawer.get_by_role("button",name="我的收藏").click()
-    favorites=page.locator("dialog.iv-dialog[open]")
+    drawer.get_by_role("tab",name="我的收藏").click()
+    favorites=drawer.get_by_role("tabpanel",name="我的收藏")
     row=favorites.locator(".iv-favorite-row")
     row.first.wait_for()
     assert row.count()==1 and row.locator("strong").inner_text()=="hesitate" and "犹豫" in row.inner_text()
     row.get_by_role("button",name="取消收藏 hesitate").click()
     favorites.get_by_text("还没有收藏。",exact=False).wait_for()
-    favorites.get_by_role("button",name="关闭").click()
     drawer.get_by_role("button",name="关闭侧边栏").click()
     assert len(calls)==before and page.evaluate("ivctx().chat.at(-1).mes")==raw
     print("PASS favorites persist after reload, toggle once per word, list and remove locally",flush=True)

@@ -6,6 +6,6 @@
   "js": "index.js",
   "css": "style.css",
   "author": "Immersive Vocabulary contributors",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "hooks": { "activate": "activate", "enable": "enable", "disable": "disable", "delete": "disable" }
 }

@@ -1,5 +1,5 @@
 import {put, request, transact} from './store.js';
-import {button, dialog, el, icon, tr} from './widgets.js';
+import {button, el, icon, tr} from './widgets.js';
 
 function removeFavorite(db, id) {
     return transact(db, ['favorites'], 'readwrite', store => store.delete(id));
@@ -26,12 +26,11 @@ export function favoriteButton(db, entry, saved) {
     return toggle;
 }
 
-export async function showFavorites(db) {
-    const {body} = dialog('我的收藏');
+export async function showFavorites(db, body) {
     const list = el('div', null, 'iv-favorites');
     const more = button('显示更多', loadPage);
     more.hidden = true;
-    body.append(list, more);
+    body.replaceChildren(list, more);
     let after;
 
     function showEmpty() {
