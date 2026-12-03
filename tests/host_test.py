@@ -129,7 +129,10 @@ with tempfile.TemporaryDirectory(prefix="iv-browser-") as userdir, sync_playwrig
         card.screenshot(path=str(args.screenshots/"word.png"))
     assert card.locator("header strong").inner_text()=="hesitate"
     assert mark.locator("button").inner_text()=="犹豫"
-    assert not card.get_by_text("收藏生词",exact=True).count()
+    card.get_by_role("button",name="收藏生词",pressed=False).click()
+    assert card.get_by_role("button",name="收藏生词",pressed=True).inner_text()=="已收藏"
+    card.get_by_role("button",name="收藏生词",pressed=True).click()
+    card.get_by_role("button",name="收藏生词",pressed=False).click()
     assert not page.locator(".iv-settings").get_by_text("学习策略",exact=True).count()
     card.get_by_role("button",name="关闭",exact=True).click()
     drawer=page.locator(".iv-settings")
@@ -208,6 +211,19 @@ with tempfile.TemporaryDirectory(prefix="iv-browser-") as userdir, sync_playwrig
     wait_word("hesitate")
     assert page.evaluate("ivctx().chat.at(-1).mes")==raw
     assert len(calls)==before
+    edge.click()
+    drawer.get_by_role("tab",name="词库管理").click()
+    drawer.get_by_role("button",name="我的收藏").click()
+    favorites=page.locator("dialog.iv-dialog[open]")
+    row=favorites.locator(".iv-favorite-row")
+    row.first.wait_for()
+    assert row.count()==1 and row.locator("strong").inner_text()=="hesitate" and "犹豫" in row.inner_text()
+    row.get_by_role("button",name="取消收藏 hesitate").click()
+    favorites.get_by_text("还没有收藏。",exact=False).wait_for()
+    favorites.get_by_role("button",name="关闭").click()
+    drawer.get_by_role("button",name="关闭侧边栏").click()
+    assert len(calls)==before and page.evaluate("ivctx().chat.at(-1).mes")==raw
+    print("PASS favorites persist after reload, toggle once per word, list and remove locally",flush=True)
     print("PASS hybrid JSON, duplicate events, persisted original, refresh cache",flush=True)
     page.evaluate("""async()=>{const c=ivctx(), m=c.chat.at(-1),i=c.chat.length-1;
         m.swipes=[m.mes,'她犹豫了，又试图掩饰。'];m.swipe_info=[{send_date:m.send_date,extra:{}},{send_date:m.send_date,extra:{}}];m.swipe_id=0;

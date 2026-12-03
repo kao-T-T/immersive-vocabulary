@@ -1,6 +1,7 @@
 import {byId,examLabels} from './dictionary.js';
 import {get,hash,put} from './store.js';
 import {el,button,icon,notice} from './widgets.js';
+import {favoriteButton} from './favorites.js';
 
 function formatForms(value) {
     if(!value || !/^(?:[pid3srt01]):/.test(value))return value;
@@ -25,7 +26,7 @@ export async function showCard(app,mark,m,onRestore) {
     const c=el('aside',null,'iv-card'), events=new AbortController();
     const close=()=>{events.abort();c.remove();if(closeCurrent===close)closeCurrent=()=>{};};
     closeCurrent=close;
-    const e=await byId(app.db,m.id);
+    const [e,favorite]=await Promise.all([byId(app.db,m.id),get(app.db,'favorites',m.id)]);
     if (!e || !mark.isConnected || events.signal.aborted) return close();
     c.setAttribute('role','dialog');c.setAttribute('aria-label',e.word+' 词典');
     const title=el('header'),dismiss=button('关闭',close);dismiss.setAttribute('aria-label','关闭');
@@ -74,7 +75,7 @@ export async function showCard(app,mark,m,onRestore) {
         }));
     }
     const actions=el('div',null,'iv-actions iv-card-footer');
-    actions.append(button('复制单词',async()=>{
+    actions.append(favoriteButton(app.db,e,Boolean(favorite)),button('复制单词',async()=>{
         if(navigator.clipboard) await navigator.clipboard.writeText(e.word);
         else {const box=el('textarea');box.value=e.word;c.append(box);box.select();const ok=document.execCommand('copy');box.remove();if(!ok)throw new Error('浏览器未允许复制');}
         notice('已复制 '+e.word);

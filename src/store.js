@@ -4,12 +4,27 @@ export const request = req => new Promise((resolve, reject) => {
 });
 
 export async function openStore(profile) {
-    const req = indexedDB.open('immersive-vocabulary:' + profile, 1);
-    req.onupgradeneeded = () => {
+    const req = indexedDB.open('immersive-vocabulary:' + profile, 2);
+    req.onupgradeneeded = event => {
         const db = req.result;
-        for (const name of ['base', 'edits', 'cache', 'details', 'meta']) {
-            const store = db.createObjectStore(name, { keyPath: 'id' });
-            if (name === 'base' || name === 'edits') store.createIndex('aliases', 'aliases', { multiEntry: true });
+        if (event.oldVersion === 0) {
+            for (const name of ['base', 'edits', 'cache', 'details', 'meta']) {
+                const store = db.createObjectStore(name, { keyPath: 'id' });
+                if (name === 'base' || name === 'edits') store.createIndex('aliases', 'aliases', { multiEntry: true });
+            }
+        }
+        const favorites = db.createObjectStore('favorites', { keyPath: 'id' });
+        if (db.objectStoreNames.contains('learn')) {
+            const scan = req.transaction.objectStore('learn').openCursor();
+            scan.onsuccess = () => {
+                const cursor = scan.result;
+                if (!cursor) return;
+                const {id, word, zh, favorite} = cursor.value;
+                if (favorite === true && typeof word === 'string' && id === 'ec:' + word && typeof zh === 'string') {
+                    favorites.put({id, word, zh});
+                }
+                cursor.continue();
+            };
         }
     };
     const db = await request(req);

@@ -18,6 +18,33 @@ export async function run(){
     check(!(await byAliases(db,['余晖'])).length,'deleted index');
     await saveEntries(db,[e],false);
     check(!db.objectStoreNames.contains('learn') && !db.objectStoreNames.contains('seen'),'fresh install has no learning stores');
+    // Upgrade real v1 schemas, including accounts that still have early learning records.
+    for (const hasLearning of [true,false]) {
+        const profile='tests-upgrade-'+hasLearning+'-'+Date.now();
+        const initial=indexedDB.open('immersive-vocabulary:'+profile,1);
+        initial.onupgradeneeded=()=>{
+            const old=initial.result;
+            old.createObjectStore('meta',{keyPath:'id'}).put({id:'settings',value:{enabled:false}});
+            if(hasLearning){
+                const learn=old.createObjectStore('learn',{keyPath:'id'});
+                learn.put({...e,favorite:true,examples:['测试用剧情']});
+                learn.put({...next,id:'ec:smile',word:'smile',favorite:false});
+            }
+        };
+        (await request(initial)).close();
+        const upgraded=await openStore(profile);
+        check((await get(upgraded,'meta','settings')).value.enabled===false,'upgrade preserves preferences');
+        const saved=await request(upgraded.transaction('favorites').objectStore('favorites').getAll());
+        check(saved.length===Number(hasLearning),'migrates only explicitly starred entries');
+        if(hasLearning){
+            check(saved[0].id===e.id && saved[0].zh===e.zh && Object.keys(saved[0]).length===3,'favorite contains only word, definition and id');
+            await transact(upgraded,['favorites'],'readwrite',s=>s.delete(e.id));
+        }
+        upgraded.close();
+        const reopened=await openStore(profile);
+        check(!await get(reopened,'favorites',e.id),'removed legacy favorite stays removed after reopening');
+        reopened.close();await request(indexedDB.deleteDatabase(reopened.name));
+    }
     const protectedText='余晖照在门口。';
     const hidden=await patternRanges(['余.'],[{start:20,text:protectedText}],new AbortController().signal);
     check(hidden.length===1 && hidden[0][0]===20 && hidden[0][1]===22,'regex worker');
