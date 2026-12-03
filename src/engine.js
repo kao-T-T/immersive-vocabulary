@@ -57,7 +57,8 @@ export async function analyze({db,parts,s,names,api,key,signal,log}) {
             }
             output.push(...validateAI(answer,pool));
         } catch(err) {
-            signal.throwIfAborted(); offline=true; log(err.message+'，已应用失败回退设置');
+            signal.throwIfAborted(); offline=true;
+            log(err.message+'；该片段及后续片段'+(s.fallback==='local'?'改用本地词库':'保留原文'));
             if (s.fallback==='local') output.push(...localChoices(candidates(occ,await byAliases(db,terms),s)));
         }
     }

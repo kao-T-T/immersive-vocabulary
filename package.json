@@ -1,6 +1,6 @@
 {
   "name": "immersive-vocabulary",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "type": "module",
   "scripts": { "test": "node --test tests/core.test.js tests/extra-core.test.js" },

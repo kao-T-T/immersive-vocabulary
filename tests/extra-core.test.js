@@ -40,7 +40,30 @@ test('invalid JSON, timeout and abort of queued requests free the slot',async()=
     };
     try {
         const pending=api.chat(s,'','x',{}),cancel=new AbortController(),queued=api.chat(s,'','x',{},cancel.signal);
-        cancel.abort();await assert.rejects(queued);await assert.rejects(pending,/超时/);assert.equal(n,1);
+        cancel.abort();await assert.rejects(queued,{name:'AbortError'});await assert.rejects(pending,/超时（0\.03 秒）/);assert.equal(n,1);
         await assert.rejects(api.chat(s,'','x',{}),/有效 JSON/);assert.equal(api.active,0);
     } finally{globalThis.fetch=previous;}
+});
+
+test('auxiliary diagnostics distinguish browser transport, HTTP and response format without exposing response data',async()=>{
+    const previous=globalThis.fetch,api=new Auxiliary();
+    const settings={...defaults,endpoint:'https://configured.test',model:'fixture',retries:1};
+    const privateText='private-fixture-content';
+    try {
+        for(const [mock,reason,count] of [
+            [()=>{throw new TypeError(privateText);},/未取得响应.*CORS/,2],
+            [()=>new Response(privateText,{status:401}),/HTTP 401.*API Key/,1],
+            [()=>new Response(privateText,{headers:{'Content-Type':'text/html; charset=utf-8'}}),/返回了 HTML.*Base URL/,2],
+            [()=>new Response(privateText,{headers:{'Content-Type':'application/json'}}),/响应体不是有效 JSON/,2],
+            [()=>new Response(privateText,{headers:{'Content-Type':'text/event-stream'}}),/流式响应/,2],
+            [()=>new Response(new ReadableStream({start(c){c.error(new TypeError(privateText));}})),/响应体读取失败/,2],
+        ]) {
+            let calls=0;globalThis.fetch=async()=>{calls++;return mock();};
+            await assert.rejects(api.chat(settings,'','',{}),err=>reason.test(err.message)
+                && err.message.includes('尝试 '+count+' 次') && !err.message.includes(privateText));
+            assert.equal(calls,count);assert.equal(api.active,0);
+        }
+        globalThis.fetch=async()=>new Response('{"data":[{"id":"fixture"}]}',{headers:{'Content-Type':'text/plain'}});
+        assert.deepEqual(await api.models(settings,''),['fixture']);
+    } finally {globalThis.fetch=previous;}
 });

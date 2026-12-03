@@ -1,8 +1,23 @@
 function endpoint(base, path) {
-    const url = new URL(base);
+    let url;
+    try { url = new URL(base); } catch { throw new Error('Base URL 格式无效，请填写含 http:// 或 https:// 的完整接口地址'); }
     if (!['http:','https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('Base URL 需要 HTTP(S) 地址，不能含账号、查询或片段');
     url.pathname = url.pathname.replace(/\/+$/,'') + '/' + path;
     return url.href;
+}
+
+function requestFailure(response, err, timedOut, seconds) {
+    if (timedOut) return '辅助请求超时（'+seconds+' 秒），未在时限内读完响应';
+    if (!response) return '浏览器未取得响应，请检查 Base URL、网络、HTTPS 和跨域授权（CORS）';
+    if (!response.ok) {
+        const hints={401:'请检查 API Key',403:'请检查接口权限',404:'请检查 Base URL、接口路径及模型名称',429:'请检查限流或额度'};
+        return '辅助接口 HTTP '+response.status+(hints[response.status]?'，'+hints[response.status]:'');
+    }
+    if (err.name!=='SyntaxError') return '已连接辅助接口，但响应体读取失败，请检查网络或代理';
+    const type=response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+    if (type==='text/html') return '辅助接口返回了 HTML 页面，请检查 Base URL 是否指向 API';
+    if (type==='text/event-stream') return '辅助接口返回了流式响应，请确认接口支持非流式 JSON';
+    return '辅助接口响应体不是有效 JSON，请检查接口或代理的返回格式';
 }
 
 export class Auxiliary {
@@ -28,22 +43,23 @@ export class Auxiliary {
                 const timeout=new AbortController(), abort=()=>timeout.abort();
                 const timer=setTimeout(abort,s.timeout*1000);
                 signal.addEventListener('abort',abort,{once:true});
-                let retry=true;
+                let res;
                 try {
                     signal.throwIfAborted();
                     const headers={Accept:'application/json'};
                     if (key) headers.Authorization='Bearer '+key;
                     if (payload) headers['Content-Type']='application/json';
-                    const res=await fetch(url,{method:payload?'POST':'GET',headers,body:payload?JSON.stringify(payload):undefined,
+                    res=await fetch(url,{method:payload?'POST':'GET',headers,body:payload?JSON.stringify(payload):undefined,
                         redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:timeout.signal});
-                    if (!res.ok) {
-                        retry=res.status===408 || res.status===429 || res.status>=500;
-                        throw new Error('辅助接口 HTTP '+res.status);
-                    }
+                    if (!res.ok) throw new Error('HTTP '+res.status);
                     return await res.json();
                 } catch (err) {
                     signal.throwIfAborted();
-                    if (!retry || attempt>=s.retries) throw new Error(err.message?.startsWith('辅助接口 HTTP') ? err.message : '辅助请求超时、跨域受限或响应无效');
+                    const retry=!res || res.ok || res.status===408 || res.status===429 || res.status>=500;
+                    if (!retry || attempt>=s.retries) {
+                        const reason=requestFailure(res,err,timeout.signal.aborted,s.timeout);
+                        throw new Error(reason+'（尝试 '+(attempt+1)+' 次）');
+                    }
                 } finally { clearTimeout(timer); signal.removeEventListener('abort',abort); }
             }
         } finally { this.active--; for (const wake of [...this.waiting]) wake(); }

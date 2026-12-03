@@ -86,8 +86,14 @@ export function mountSettings(app) {
         if(ids.length)choices.focus();
         notice('已读取 '+ids.length+' 个模型');
     }),button('测试模型连接',async()=>{
-        const r=await app.api.chat(app.s,app.key(),'仅回复 JSON 对象 {"ok":true}',{test:true});
-        if(r?.ok!==true)throw new Error('已连接，模型未按要求返回测试 JSON');notice('模型连接和结构化响应正常');
+        try {
+            const r=await app.api.chat(app.s,app.key(),'仅回复 JSON 对象 {"ok":true}',{test:true});
+            if(r?.ok!==true)throw new Error('已连接，模型未按要求返回测试 JSON');
+            notice('模型连接和结构化响应正常');
+        } catch(err) {
+            app.log('测试模型连接失败，'+err.message);
+            throw err;
+        }
     }));
     api.append(el('small','辅助模型会收到当前回复的可读片段。密钥仅保存在当前标签页。','iv-note'));
     const requests=settingsCard(pages.model,'请求设置');requests.classList.add('iv-columns');

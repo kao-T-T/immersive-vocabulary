@@ -190,6 +190,10 @@ with tempfile.TemporaryDirectory(prefix="iv-browser-") as userdir, sync_playwrig
     assert page.locator("[data-iv-setting=model]").input_value()=="previous-custom-model"
     picker.click();picker.press("End");picker.press("Enter")
     assert page.locator("[data-iv-setting=model]").input_value()=="classroom"
+    failure=True
+    drawer.get_by_role("button",name="测试模型连接").click()
+    page.wait_for_function("()=>document.querySelector('.iv-settings').textContent.includes('测试模型连接失败，辅助接口 HTTP 503（尝试 2 次）')")
+    failure=False
     drawer.get_by_role("button",name="关闭侧边栏").click()
     if page.locator("#rm_extensions_block").is_visible():
         page.locator("#extensions-settings-button > .drawer-toggle").click()
@@ -248,6 +252,7 @@ with tempfile.TemporaryDirectory(prefix="iv-browser-") as userdir, sync_playwrig
     failure=True
     add("他在窗前犹豫了片刻。")
     wait_word("hesitate")
+    assert "辅助接口 HTTP 503（尝试 2 次）；该片段及后续片段改用本地词库" in drawer.text_content()
     failure=False
     print("PASS native edit, fresh analysis, independent AI, failure fallback",flush=True)
     # Intermediate streaming save uses the real host's fromStreaming flag. Deliver the final/stop events independently.
