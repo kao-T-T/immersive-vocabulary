@@ -1,0 +1,11 @@
+{
+  "display_name": "Immersive Vocabulary · 沉浸式英语学习",
+  "loading_order": 90,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Immersive Vocabulary contributors",
+  "version": "1.3.0",
+  "hooks": { "activate": "activate", "enable": "enable", "disable": "disable", "delete": "disable" }
+}

@@ -1,0 +1,37 @@
+import {openStore,get,put,transact,request} from '../src/store.js';
+import {entries,saveEntries,byId,byAliases} from '../src/dictionary.js';
+import {normalize} from '../src/import.js';
+import {collect,paint,clearMarks,patternRanges} from '../src/display.js';
+import {spans,candidates,choose,defaults} from '../src/match.js';
+
+function check(value,message){if(!value)throw new Error(message);}
+export async function run(){
+    const db=await openStore('tests-'+Date.now());
+    const e=normalize({word:'afterglow',zh:'余晖',aliases:['余晖'],pos:'n.'});
+    const next=normalize({word:'afterglow',zh:'晚霞',aliases:['晚霞'],exams:['fiction']});
+    await put(db,'base',e);await saveEntries(db,[next]);
+    let record=await byId(db,e.id);
+    check(record.zh.includes('余晖') && record.exams.includes('fiction') && record.aliases.length===2,'merge');
+    check((await byAliases(db,['晚霞','余晖'])).length===1,'reverse index');
+    const found=[];for await(const x of entries(db,'晚霞','fiction'))found.push(x);check(found.length===1,'search');
+    await saveEntries(db,[{id:e.id,aliases:[],deleted:true}],false);check(!await byId(db,e.id),'delete');
+    check(!(await byAliases(db,['余晖'])).length,'deleted index');
+    await saveEntries(db,[e],false);
+    check(!db.objectStoreNames.contains('learn') && !db.objectStoreNames.contains('seen'),'fresh install has no learning stores');
+    const protectedText='余晖照在门口。';
+    const hidden=await patternRanges(['余.'],[{start:20,text:protectedText}],new AbortController().signal);
+    check(hidden.length===1 && hidden[0][0]===20 && hidden[0][1]===22,'regex worker');
+    const raw='余晖。<StatusBlock>余晖</StatusBlock>余晖。';
+    const host=document.createElement('div'),p=document.createElement('p');host.append(p);p.textContent='余晖。';document.body.append(host);
+    const ranges=collect(host,raw);
+    const m=choose(candidates(spans(ranges),[e],{...defaults,exams:['custom']}),defaults,20);
+    paint(ranges,m,()=>{},'replace');check(host.textContent==='余晖。' && host.querySelector('.iv-word').shadowRoot.textContent==='afterglow','shadow isolation');
+    clearMarks(host);check(host.textContent==='余晖。' && p.childNodes.length===1,'undo');
+    p.textContent='余晖。余晖余晖。';check(collect(host,raw).every(p=>p.start<3 || p.start>=raw.lastIndexOf('余晖')),'tag protection');
+    host.remove();
+    // Prove a failed transaction rolls back the earlier mutation.
+    try{await transact(db,['meta'],'readwrite',async t=>{await request(t.put({id:'bad'}));throw Error('abort');});}catch{}
+    check(!await get(db,'meta','bad'),'rollback');
+    db.close();await request(indexedDB.deleteDatabase(db.name));
+    return 'transactional dictionary, search, delete, protected ranges, shadow isolation';
+}

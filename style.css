@@ -1,0 +1,57 @@
+@import url('./src/panel.css');
+
+.iv-settings,.iv-card,.iv-dialog,.iv-edge,.iv-entry {
+    --iv-paper:var(--SmartThemeBlurTintColor,#242724);
+    --iv-ink:var(--SmartThemeBodyColor,#e5e4dd);
+    --iv-muted:color-mix(in srgb,var(--iv-ink) 73%,var(--iv-paper));
+    --iv-rule:color-mix(in srgb,var(--iv-ink) 19%,var(--iv-paper));
+    --iv-tile:color-mix(in srgb,var(--iv-ink) 5%,var(--iv-paper));
+    --iv-wash:color-mix(in srgb,var(--iv-accent,#70afa3) 14%,var(--iv-paper));
+    --iv-highlight:color-mix(in srgb,var(--iv-accent,#70afa3) 54%,var(--iv-ink));
+    color:var(--iv-ink);text-shadow:none;font-family:inherit;
+}
+@supports (color:rgb(from red r g b)) {
+    .iv-settings,.iv-card,.iv-dialog,.iv-edge,.iv-entry {--iv-paper:rgb(from var(--SmartThemeBlurTintColor,#242724) r g b / 1)}
+}
+.iv-settings [hidden],.iv-edge[hidden],.iv-entry[hidden] {display:none!important}
+.iv-settings :focus-visible,.iv-edge:focus-visible,.iv-entry:focus-visible,.iv-card :focus-visible {
+    outline:2px solid var(--iv-highlight);outline-offset:2px;
+}
+.iv-body,.iv-dialog-body { display:grid; gap:.55em; padding:.55em .2em }
+.iv-line { display:flex; align-items:center; justify-content:space-between; gap:.8em }
+.iv-line input:not([type=checkbox]),.iv-line select,.iv-line textarea { flex:1; min-width:0; max-width:60%; margin:0 }
+.iv-line input[type=color] { min-height:2em }
+.iv-line textarea { min-height:3em }
+.iv-actions,.iv-checks { display:flex; flex-wrap:wrap; align-items:center; gap:.35em }
+.iv-checks .iv-line { gap:.25em; padding:.2em .4em }
+.iv-btn.menu_button { width:auto; height:auto; min-height:1.8em; margin:0; padding:.25em .65em; font:inherit; font-size:.92em; cursor:pointer }
+.iv-word::part(word) { all:unset; display:inline; cursor:pointer; font-family:inherit; font-size:inherit; line-height:inherit; color:var(--iv-accent,#70afa3); text-decoration:var(--iv-decoration,underline dotted); text-underline-offset:.17em }
+.iv-word.iv-english { margin-inline:.12em }
+.iv-word:not(.iv-english)::part(word) { color:var(--iv-chinese-color,inherit); text-decoration-color:var(--iv-accent); }
+.iv-definitions>summary { cursor:pointer; font-size:.9em; opacity:.85; padding-block:.35em }
+.iv-card .iv-sense { margin:.6em 0; font-size:1.05em }
+.iv-word::part(word):focus-visible { outline:2px solid currentColor; border-radius:2px }
+.iv-card,.iv-dialog { color:var(--SmartThemeBodyColor,CanvasText); background:var(--SmartThemeBlurTintColor,Canvas); backdrop-filter:blur(18px); border:1px solid var(--SmartThemeBorderColor,#7777); box-shadow:0 6px 30px #0004; border-radius:12px; padding:1em; box-sizing:border-box; text-shadow:none; overflow:auto; overflow-wrap:anywhere; overscroll-behavior:contain }
+.iv-card { position:fixed; z-index:30001; width:min(23rem,calc(100vw - 16px)); max-height:min(70dvh,38rem); font-size:.94em;
+    padding:1.1rem 1.2rem .9rem; border-radius:18px; background:var(--iv-paper); border:1px solid var(--iv-rule);
+    border-top:3px solid var(--iv-accent); box-shadow:0 12px 35px #0004; }
+.iv-dialog { width:min(43rem,94vw); max-height:86dvh; margin:auto }
+.iv-dialog::backdrop { background:#0006 }
+.iv-card header,.iv-dialog header { display:flex; align-items:center; justify-content:space-between; gap:1em; margin-bottom:.5em }
+.iv-card header strong {font:600 2rem/1.1 'STIX Two Text',Georgia,serif;letter-spacing:-.035em;overflow-wrap:anywhere}
+.iv-card header {align-items:flex-start}
+.iv-word-tags {display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:.5em 0 .75em}
+.iv-word-tags em {color:var(--iv-muted);font-size:.85em;margin-right:3px}
+.iv-word-tags span {font-size:.76em;padding:2px 7px;border-radius:5px;background:var(--iv-tile);border:1px solid var(--iv-rule)}
+.iv-card .iv-sense {padding:.68em .8em;margin:.85em 0;background:var(--iv-wash);border-radius:0 7px 7px 0}
+.iv-card .iv-card-footer {border-top:1px solid var(--iv-rule);padding-top:.75em;margin-top:.75em}
+.iv-dialog {background:var(--iv-paper);border-color:var(--iv-rule)}
+.iv-card section { margin:.65em 0; white-space:pre-line }
+.iv-card small,.iv-body small { opacity:.8 }
+.iv-sense { border-inline-start:3px solid var(--iv-accent); padding-inline-start:.6em }
+.iv-card .iv-actions { margin-top:.45em }
+.iv-record { display:grid; grid-template-columns:minmax(5em,1fr) 2fr auto auto; align-items:center; gap:.35em; padding-block:.4em; border-bottom:1px solid var(--SmartThemeBorderColor,#7775) }
+.iv-body pre,.iv-dialog pre { white-space:pre-wrap; max-height:16em; overflow:auto; font:inherit; font-size:.9em }
+.iv-json { min-height:42dvh; width:100% }
+.iv-settings p,.iv-card p { margin-block:.5em }
+@media(max-width:540px){.iv-record {grid-template-columns:1fr auto auto}.iv-record>span {grid-column:1;grid-row:auto}.iv-card{max-height:60dvh}.iv-btn.menu_button{min-height:2.1em}}

@@ -1,0 +1,32 @@
+[
+  {
+    "word": "afterglow",
+    "lemma": "afterglow",
+    "aliases": [
+      "余晖"
+    ],
+    "pos": "n.",
+    "zh": "日落后留在天空中的光。",
+    "en": "Light that remains in the sky after sunset.",
+    "uk": "ˈɑːftəɡləʊ",
+    "us": "ˈæftərɡloʊ",
+    "exams": [
+      "fiction"
+    ],
+    "difficulty": 2,
+    "collocations": [
+      "the afterglow of sunset"
+    ],
+    "examples": [
+      {
+        "en": "The last afterglow faded from the sky.",
+        "zh": "天边最后的余晖渐渐消散。"
+      }
+    ],
+    "synonyms": [
+      "afterlight"
+    ],
+    "forms": "复数 afterglows",
+    "roots": "after + glow"
+  }
+]
