@@ -174,8 +174,9 @@ export function connect(app,context) {
                     record.words[key]=value;store.put(record);
                 });
             }
-            changeDOM(()=>paint(latest,selected,(mark,m,key,reveal)=>{
-                if(reveal)remember(key,'read').catch(err=>app.log(err.message));
+            changeDOM(()=>paint(latest,selected,(mark,m,key,state)=>{
+                if(state)remember(key,state).catch(err=>app.log(err.message));
+                if(state==='english')return closeCard();
                 showCard(app,mark,m,()=>{
                     changeDOM(()=>restoreMark(mark));
                     return remember(key,'plain');

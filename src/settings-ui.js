@@ -34,7 +34,7 @@ export function mountSettings(app) {
     const status=el('small',null,'iv-pack-status');intro.after(status);app.status=s=>status.textContent=s;
     const modes=settingsCard(pages.reading,'阅读方式');modes.classList.add('iv-mode-grid');modes.setAttribute('role','radiogroup');modes.setAttribute('aria-label',tr('阅读方式'));
     for(const [value,name,sample,detail] of [
-        ['annotate','中文标注','犹豫','点中文查看英文'],['replace','英文替换','hesitate','点英文还原中文'],
+        ['annotate','中文标注','犹豫','点中文查看英文'],['replace','英文替换','hesitate','点词切换中英文'],
     ]) {
         const label=el('label',null,'iv-mode'),radio=input('radio',value);
         radio.name='iv-reading';radio.dataset.ivSetting='reading';radio.checked=app.s.reading===value;radio.setAttribute('aria-label',tr(name));

@@ -279,11 +279,32 @@ with tempfile.TemporaryDirectory(prefix="iv-browser-") as userdir, sync_playwrig
     print("PASS intermediate streaming frames, stopped generation",flush=True)
     page.set_viewport_size({"width":375,"height":667})
     clicked=root.locator(".iv-word").first.locator("button")
+    toggle_calls=len(calls)
+    current=page.evaluate("async()=>{await ivctx().saveChat();return ivctx().getCurrentChatId()}")
+    def reload_toggle(expected):
+        page.reload(wait_until="domcontentloaded");ready()
+        page.evaluate("async id=>{await st.selectCharacterById(0,{switchMenu:false});await ivctx().openCharacterChat(id)}",current)
+        wait_word(expected)
     assert clicked.evaluate("b=>{b.click();return b.textContent}")=="犹豫"
     card.wait_for()
     box=card.bounding_box()
     assert box["x"]>=0 and box["y"]>=0 and box["x"]+box["width"]<=375.5 and box["y"]+box["height"]<=667.5
     assert root.locator(".iv-word").first.locator("button").inner_text()=="犹豫"
+    reload_toggle("犹豫")
+    clicked.click()
+    wait_word("hesitate")
+    assert not card.is_visible()
+    reload_toggle("hesitate")
+    clicked.click()
+    card.wait_for()
+    clicked.click()
+    wait_word("hesitate")
+    assert not card.is_visible()
+    assert clicked.evaluate("b=>{b.click();b.click();return b.textContent}")=="hesitate"
+    page.wait_for_timeout(150)
+    assert not card.is_visible() and page.evaluate("ivctx().chat.at(-1).mes")=="他犹豫了。"
+    assert len(calls)==toggle_calls
+    clicked.click()
     card.get_by_text("恢复中文",exact=True).click()
     page.evaluate("async()=>{const c=ivctx();await c.eventSource.emit(c.eventTypes.MESSAGE_UPDATED,c.chat.length-1)}")
     page.wait_for_timeout(450)
@@ -366,7 +387,10 @@ with tempfile.TemporaryDirectory(prefix="iv-browser-") as userdir, sync_playwrig
     card.get_by_text("补充缺失释义与例句",exact=True).click()
     card.get_by_text("辅助模型补充",exact=True).wait_for()
     card.get_by_role("button",name="关闭",exact=True).click()
-    root.locator(".iv-word").first.locator("button").evaluate("b=>b.click()")
+    imported_word=root.locator(".iv-word").first.locator("button")
+    imported_word.click()
+    wait_word("afterglow")
+    imported_word.click()
     card.locator("summary").click()
     card.get_by_text("辅助模型补充",exact=True).wait_for()
     card.get_by_role("button",name="关闭",exact=True).click()

@@ -77,7 +77,7 @@ export function restoreMark(mark) {
     if (!parent) return;
     mark.replaceWith(document.createTextNode(mark.textContent)); parent.normalize();
 }
-export function paint(parts,matches,onCard,reading='annotate',wordStates={}) {
+export function paint(parts,matches,onWordClick,reading='annotate',wordStates={}) {
     for (const m of [...matches].sort((a,b)=>b.start-a.start)) {
         const key=m.start+':'+m.end;
         if(wordStates[key]==='plain')continue;
@@ -90,16 +90,21 @@ export function paint(parts,matches,onCard,reading='annotate',wordStates={}) {
         mark.className='iv-word'; mark.textContent=m.source;
         const shadow=mark.attachShadow({mode:'open'});
         const btn=document.createElement('button');
-        const english=reading==='replace' && wordStates[key]!=='read';
-        mark.classList.toggle('iv-english',english);
-        btn.type='button'; btn.textContent=english?m.word:m.source; btn.setAttribute('part','word');
-        btn.setAttribute('aria-label','查看 '+m.word+' 的释义');
+        btn.type='button'; btn.setAttribute('part','word');
+        function displayWord(english) {
+            mark.classList.toggle('iv-english',english);
+            btn.textContent=english?m.word:m.source;
+            const label=reading!=='replace' ? '查看 '+m.word+' 的释义' :
+                english ? m.word+'，切换为中文并查看释义' : m.source+'，切换为英文 '+m.word;
+            btn.setAttribute('aria-label',label);
+        }
+        displayWord(reading==='replace' && wordStates[key]!=='read');
         btn.addEventListener('click',ev=>{
             ev.stopPropagation();
-            const reveal=mark.classList.contains('iv-english');
-            mark.classList.remove('iv-english');
-            btn.textContent=m.source;
-            onCard(mark,m,key,reveal);
+            if(reading!=='replace')return onWordClick(mark,m,key);
+            const english=!mark.classList.contains('iv-english');
+            displayWord(english);
+            onWordClick(mark,m,key,english?'english':'read');
         });
         shadow.append(btn); target.replaceWith(mark);
     }

@@ -54,6 +54,19 @@ export async function run(){
     const m=choose(candidates(spans(ranges),[e],{...defaults,exams:['custom']}),defaults,20);
     paint(ranges,m,()=>{},'replace');check(host.textContent==='余晖。' && host.querySelector('.iv-word').shadowRoot.textContent==='afterglow','shadow isolation');
     clearMarks(host);check(host.textContent==='余晖。' && p.childNodes.length===1,'undo');
+    const pair='余晖，余晖。';
+    p.textContent=pair;
+    const both=[m[0],{...m[0],start:3,end:5}];
+    paint(collect(host,pair),both,()=>{},'replace',{'0:2':'read'});
+    const [first,second]=[...p.querySelectorAll('.iv-word')].map(w=>w.shadowRoot.querySelector('button'));
+    check(first.textContent==='余晖' && second.textContent==='afterglow','saved per-occurrence language');
+    first.click();second.click();
+    check(first.textContent==='afterglow' && second.textContent==='余晖' && host.textContent===pair,'independent toggles preserve original');
+    clearMarks(host);
+    paint(collect(host,pair),both,()=>{},'annotate');
+    const annotation=p.querySelector('.iv-word').shadowRoot.querySelector('button');
+    annotation.click();annotation.click();check(annotation.textContent==='余晖','annotation stays Chinese');
+    clearMarks(host);
     p.textContent='余晖。余晖余晖。';check(collect(host,raw).every(p=>p.start<3 || p.start>=raw.lastIndexOf('余晖')),'tag protection');
     host.remove();
     // Prove a failed transaction rolls back the earlier mutation.
