@@ -13,7 +13,7 @@ function windows(parts) {
     if (group.length) groups.push(group);
     return groups;
 }
-export async function analyze({db,parts,s,names,api,key,signal,log}) {
+export async function analyze({db,parts,s,names,api,signal,log}) {
     const deny=[...names,...blockedWords(s.names),...blockedWords(s.chinese)];
     const protectedRanges=await patternRanges(lines(s.patterns),parts,signal);
     const segments=[];
@@ -48,7 +48,7 @@ export async function analyze({db,parts,s,names,api,key,signal,log}) {
                 pool=shortlist;
                 instruction=' 只从 candidates 选择，可全不选。';
             } else instruction=' 自主提取适合教学的中文词语，选择考试范围内的英文词典原形，词条 id 为 ec: 后接小写英文。';
-            const answer=await api.chat(s,key,taskPrompt+instruction,data,signal);
+            const answer=await api.chat(s,taskPrompt+instruction,data,signal);
             if (s.mode==='ai') {
                 if (!Array.isArray(answer?.replacements)) throw new Error('辅助模型 JSON 格式错误');
                 const ids=[...new Set(answer.replacements.slice(0,300).map(x=>x?.id).filter(id=>typeof id==='string' && id.length<=104))];

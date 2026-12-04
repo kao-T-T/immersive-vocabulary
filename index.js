@@ -2,6 +2,7 @@ import * as tavern from '/script.js';
 import {is_group_generating} from '/scripts/group-chats.js';
 import {accountsEnabled,currentUser,getCurrentUserHandle} from '/scripts/user.js';
 import {openStore,get,put} from './src/store.js';
+import {readKey,saveKey,migrateSessionKeys} from './src/credentials.js';
 import {installPacks,examLabels} from './src/dictionary.js';
 import {defaults} from './src/match.js';
 import {Auxiliary} from './src/api.js';
@@ -16,14 +17,13 @@ async function start(legacy) {
     const profile=getCurrentUserHandle(),db=await openStore(profile);
     const s={...defaults,...(await get(db,'meta','settings'))?.value};
     delete s.history;delete s.aiOnly;
-    const app={db,s,api:new Auxiliary(),logs:[],hostGenerating:()=>tavern.isGenerating?.() ?? (tavern.is_send_press || is_group_generating),cancel:()=>{}};
-    const keyName=()=>JSON.stringify(['iv-key',profile,s.endpoint.trim()]);
-    app.key=()=>sessionStorage.getItem(keyName()) || '';
-    app.setKey=key=>{if(!s.endpoint.trim())throw new Error('请先填写辅助模型地址');sessionStorage.setItem(keyName(),key);};
+    const keyFor=endpoint=>readKey(db,endpoint);
+    const app={db,s,keyFor,setKey:(endpoint,value)=>saveKey(db,endpoint,value),api:new Auxiliary(keyFor),logs:[],hostGenerating:()=>tavern.isGenerating?.() ?? (tavern.is_send_press || is_group_generating),cancel:()=>{}};
     app.log=message=>{
         const safe=String(message).slice(0,200);app.logs.unshift(new Date().toLocaleTimeString()+' '+safe);app.logs.length=Math.min(app.logs.length,30);
         console.info('[Immersive Vocabulary]',safe);app.logsChanged?.();
     };
+    try {await migrateSessionKeys(db,profile);} catch {app.log('旧标签页的密钥未能迁移，请在辅助模型页重新填写');}
     const extras=new Set((await get(db,'meta','extraExams'))?.value || []);
     app.examOptions=()=>({...examLabels,...Object.fromEntries([...extras].map(k=>[k,k]))});
     app.revision=(await get(db,'meta','revision'))?.value || 0;

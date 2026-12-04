@@ -5,6 +5,24 @@ import {defaults,spans,candidates,localChoices} from '../src/match.js';
 import {rawBlocks} from '../src/display.js';
 import {normalize} from '../src/import.js';
 
+test('queued requests use the key belonging to the address captured for that request',async()=>{
+    const previous=globalThis.fetch;
+    const first='https://a.test/v1', second='https://b.test/v1';
+    const settings={...defaults,endpoint:first,concurrency:1};
+    const api=new Auxiliary(base=>base===first?'test-a':'test-b');
+    const sent=[];
+    globalThis.fetch=async(url,init)=>{
+        sent.push([url,init.headers.Authorization]);
+        return Response.json({data:[]});
+    };
+    try {
+        const one=api.models(settings), two=api.models(settings);
+        settings.endpoint=second;
+        await Promise.all([one,two,api.models(settings)]);
+        assert.deepEqual(sent,[[first+'/models','Bearer test-a'],[first+'/models','Bearer test-a'],[second+'/models','Bearer test-b']]);
+    } finally {globalThis.fetch=previous;}
+});
+
 test('nominal and verbal clues, authored and uncurated senses',()=>{
     const e={word:'hesitate',lemma:'hesitate',id:'ec:hesitate',aliases:['犹豫'],pos:'vi.',senses:{犹豫:'vi.'},exams:['cet4'],difficulty:1,cues:{}};
     function local(text,entry=e){return localChoices(candidates(spans([{start:0,text}]),[entry],defaults));}
@@ -39,9 +57,9 @@ test('invalid JSON, timeout and abort of queued requests free the slot',async()=
         return Response.json({choices:[{message:{content:'no JSON'}}]});
     };
     try {
-        const pending=api.chat(s,'','x',{}),cancel=new AbortController(),queued=api.chat(s,'','x',{},cancel.signal);
+        const pending=api.chat(s,'x',{}),cancel=new AbortController(),queued=api.chat(s,'x',{},cancel.signal);
         cancel.abort();await assert.rejects(queued,{name:'AbortError'});await assert.rejects(pending,/超时（0\.03 秒）/);assert.equal(n,1);
-        await assert.rejects(api.chat(s,'','x',{}),/有效 JSON/);assert.equal(api.active,0);
+        await assert.rejects(api.chat(s,'x',{}),/有效 JSON/);assert.equal(api.active,0);
     } finally{globalThis.fetch=previous;}
 });
 
@@ -59,11 +77,11 @@ test('auxiliary diagnostics distinguish browser transport, HTTP and response for
             [()=>new Response(new ReadableStream({start(c){c.error(new TypeError(privateText));}})),/响应体读取失败/,2],
         ]) {
             let calls=0;globalThis.fetch=async()=>{calls++;return mock();};
-            await assert.rejects(api.chat(settings,'','',{}),err=>reason.test(err.message)
+            await assert.rejects(api.chat(settings,'',{}),err=>reason.test(err.message)
                 && err.message.includes('尝试 '+count+' 次') && !err.message.includes(privateText));
             assert.equal(calls,count);assert.equal(api.active,0);
         }
         globalThis.fetch=async()=>new Response('{"data":[{"id":"fixture"}]}',{headers:{'Content-Type':'text/plain'}});
-        assert.deepEqual(await api.models(settings,''),['fixture']);
+        assert.deepEqual(await api.models(settings),['fixture']);
     } finally {globalThis.fetch=previous;}
 });

@@ -149,7 +149,7 @@ export function connect(app,context) {
                     const existing=await get(app.db,'cache',cacheId);
                     if(existing)return existing.choices;
                     if(!valid())throw new DOMException('消息已切换','AbortError');
-                    const result=await analyze({db:app.db,parts,s,names,api:app.api,key:app.key(),signal,log:app.log});
+                    const result=await analyze({db:app.db,parts,s,names,api:app.api,signal,log:app.log});
                     signal.throwIfAborted();await put(app.db,'cache',{id:cacheId,choices:result});return result;
                 };
                 choices=await (navigator.locks ? navigator.locks.request(app.db.name+':analysis:'+cacheId,{signal},compute) : compute());

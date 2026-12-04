@@ -63,7 +63,7 @@ export async function showCard(app,mark,m,onRestore) {
     if(cached) showExtra(cached.data);
     else if(app.s.endpoint && app.s.model && Object.keys(detailFields).some(k=>!e[k]?.length)) {
         more.append(button('补充缺失释义与例句',async()=>{
-            const data=await app.api.chat(app.s,app.key(),'仅为给定词义补充缺少的资料。只返回 JSON，每个请求字段为中文字串数组，examples 为英汉双语。没有把握可以省略。',{
+            const data=await app.api.chat(app.s,'仅为给定词义补充缺少的资料。只返回 JSON，每个请求字段为中文字串数组，examples 为英汉双语。没有把握可以省略。',{
                 word:e.word,meaning:m.meaning,fields:Object.keys(detailFields).filter(k=>!e[k]?.length)},events.signal);
             const valid={};
             for (const k of Object.keys(detailFields)) if(Array.isArray(data?.[k])) {

@@ -21,6 +21,7 @@ function requestFailure(response, err, timedOut, seconds) {
 }
 
 export class Auxiliary {
+    constructor(keyFor=()=>'') { this.keyFor=keyFor; }
     active=0;
     waiting=new Set();
     async slot(limit,signal) {
@@ -35,10 +36,11 @@ export class Auxiliary {
         }
         signal.throwIfAborted(); this.active++;
     }
-    async request(s,key,path,payload,signal=new AbortController().signal) {
-        const url=endpoint(s.endpoint,path);
+    async request(s,path,payload,signal=new AbortController().signal) {
+        const base=s.endpoint, url=endpoint(base,path);
         await this.slot(Math.max(1,s.concurrency),signal);
         try {
+            const key=await this.keyFor(base);
             for (let attempt=0;;attempt++) {
                 const timeout=new AbortController(), abort=()=>timeout.abort();
                 const timer=setTimeout(abort,s.timeout*1000);
@@ -64,9 +66,9 @@ export class Auxiliary {
             }
         } finally { this.active--; for (const wake of [...this.waiting]) wake(); }
     }
-    async chat(s,key,system,data,signal) {
+    async chat(s,system,data,signal) {
         if (!s.model.trim()) throw new Error('请配置辅助模型名称');
-        const result=await this.request(s,key,'chat/completions',{model:s.model,stream:false,messages:[
+        const result=await this.request(s,'chat/completions',{model:s.model,stream:false,messages:[
             {role:'system',content:system+(s.prompt?'\n用户教学偏好：'+s.prompt:'')},
             {role:'user',content:JSON.stringify(data)}]},signal);
         const raw=result?.choices?.[0]?.message?.content;
@@ -74,8 +76,8 @@ export class Auxiliary {
         try { return JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'')); }
         catch { throw new Error('辅助模型未返回有效 JSON'); }
     }
-    async models(s,key) {
-        const r=await this.request(s,key,'models');
+    async models(s) {
+        const r=await this.request(s,'models');
         if (!Array.isArray(r.data)) throw new Error('模型列表格式无效');
         return r.data.map(x=>x.id).filter(x=>typeof x==='string');
     }

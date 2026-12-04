@@ -57,10 +57,10 @@ test('API honors endpoint, authorization, model, retry, JSON and request ceiling
         return calls===1?new Response(null,{status:429}):Response.json({choices:[{message:{content:'{"ok":true}'}}]});
     };
     try {
-        const api=new Auxiliary(),s={...defaults,endpoint:'https://configured.test/v1',model:'teaching',concurrency:1};
-        const values=await Promise.all([1,2,3].map(()=>api.chat(s,'example','system',{},new AbortController().signal)));
+        const api=new Auxiliary(base=>{assert.equal(base,'https://configured.test/v1');return 'example';}),s={...defaults,endpoint:'https://configured.test/v1',model:'teaching',concurrency:1};
+        const values=await Promise.all([1,2,3].map(()=>api.chat(s,'system',{},new AbortController().signal)));
         assert.equal(calls,4);assert.equal(max,1);assert.ok(values.every(r=>r.ok));
-        await assert.rejects(api.models({...s,endpoint:'file:///tmp'},''),/HTTP/);
+        await assert.rejects(api.models({...s,endpoint:'file:///tmp'}),/HTTP/);
     }finally{globalThis.fetch=previous;}
 });
 test('bundled pages match manifest hashes, counts, unique IDs and actual exam labels',async()=>{

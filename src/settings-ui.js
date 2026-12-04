@@ -54,10 +54,31 @@ export function mountSettings(app) {
     app.analysisStatus('');actions.append(latest,result);
     const api=settingsCard(pages.model,'模型连接');
     const endpoint=control(api,'endpoint','Base URL（含 /v1 等前缀）','url');
-    const secret=line(api,'API Key',input('password',app.key()));secret.autocomplete='off';
+    const secret=line(api,'API Key',input('password',''));secret.autocomplete='off';
+    const keyStatus=el('small',null,'iv-note');keyStatus.setAttribute('role','status');api.append(keyStatus);
+    let keyRevision=0;
+    async function loadKey() {
+        const rev=++keyRevision, base=app.s.endpoint;
+        secret.value='';keyStatus.textContent='';secret.disabled=!base.trim();
+        if(secret.disabled)return;
+        try {
+            const value=await app.keyFor(base);
+            if(rev!==keyRevision)return;
+            secret.value=value;
+            keyStatus.textContent=value?'Key 已保存在此浏览器':'';
+        } catch {if(rev===keyRevision)keyStatus.textContent='读取 Key 失败，请检查浏览器站点存储';}
+    }
+    secret.oninput=async()=>{
+        const rev=++keyRevision, value=secret.value.trim();
+        keyStatus.textContent='正在保存…';
+        try {
+            await app.setKey(app.s.endpoint,value);
+            if(rev===keyRevision)keyStatus.textContent=value?'Key 已保存在此浏览器':'已清除保存的 Key';
+        } catch {if(rev===keyRevision)keyStatus.textContent='保存失败，请检查浏览器站点存储并重新输入';}
+    };
+    loadKey();
     let modelRequest=0;
-    endpoint.addEventListener('change',()=>{secret.value=app.key();modelRequest++;resetChoices('请先拉取模型列表');});
-    secret.onchange=()=>{try {app.setKey(secret.value.trim());}catch(err){notice(err.message);}};
+    endpoint.addEventListener('change',()=>{loadKey();modelRequest++;resetChoices('请先拉取模型列表');});
     const model=control(api,'model','模型名称','text');
     const choices=line(api,'已获取模型',select({},''));
     function resetChoices(hint) {
@@ -78,7 +99,7 @@ export function mountSettings(app) {
     const apiActions=el('div',null,'iv-actions');api.append(apiActions);
     apiActions.append(button('拉取模型列表',async()=>{
         const request=++modelRequest;
-        const ids=[...new Set((await app.api.models(app.s,app.key())).filter(id=>id.trim()))];
+        const ids=[...new Set((await app.api.models(app.s)).filter(id=>id.trim()))];
         if(request!==modelRequest)return;
         resetChoices(ids.length?'请选择模型':'接口未返回模型，可手动填写');
         for(const id of ids)choices.add(new Option(id,id));
@@ -87,7 +108,7 @@ export function mountSettings(app) {
         notice('已读取 '+ids.length+' 个模型');
     }),button('测试模型连接',async()=>{
         try {
-            const r=await app.api.chat(app.s,app.key(),'仅回复 JSON 对象 {"ok":true}',{test:true});
+            const r=await app.api.chat(app.s,'仅回复 JSON 对象 {"ok":true}',{test:true});
             if(r?.ok!==true)throw new Error('已连接，模型未按要求返回测试 JSON');
             notice('模型连接和结构化响应正常');
         } catch(err) {
@@ -95,7 +116,7 @@ export function mountSettings(app) {
             throw err;
         }
     }));
-    api.append(el('small','辅助模型会收到当前回复的可读片段。密钥仅保存在当前标签页。','iv-note'));
+    api.append(el('small','辅助模型会收到当前回复的可读片段。Key 按酒馆账户和接口地址自动保存在此浏览器，清空输入框即可删除。','iv-note'));
     const requests=settingsCard(pages.model,'请求设置');requests.classList.add('iv-columns');
     control(requests,'timeout','单次超时（秒）','number',[2,180]);control(requests,'retries','失败重试次数','number',[0,3]);
     control(requests,'concurrency','最大并发请求','number',[1,6]);control(requests,'fallback','失败或未配置时','select',{local:'本地匹配',original:'保留原文'});
